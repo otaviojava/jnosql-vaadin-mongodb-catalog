@@ -7,5 +7,5 @@ import java.util.List;
 
 @Repository
 public interface ProductRepository extends BasicRepository<Product, String> {
-        List<Product> findByCategory(Category category);
+    List<Product> findByCategory(Category category);
 }
