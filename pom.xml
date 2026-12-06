@@ -19,6 +19,8 @@
         <!-- Dependencies -->
         <vaadin.version>25.3.7</vaadin.version>
         <jnosql.version>1.2.0</jnosql.version>
+        <mapstruct.version>1.6.3</mapstruct.version>
+        <maven.compiler.proc>full</maven.compiler.proc>
     </properties>
 
     <repositories>
@@ -71,6 +73,17 @@
     </dependencyManagement>
 
     <dependencies>
+        <dependency>
+            <groupId>org.mapstruct</groupId>
+            <artifactId>mapstruct</artifactId>
+            <version>${mapstruct.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.mapstruct</groupId>
+            <artifactId>mapstruct-processor</artifactId>
+            <version>${mapstruct.version}</version>
+            <scope>provided</scope>
+        </dependency>
         <dependency>
             <groupId>org.eclipse.yasson</groupId>
             <artifactId>yasson</artifactId>
