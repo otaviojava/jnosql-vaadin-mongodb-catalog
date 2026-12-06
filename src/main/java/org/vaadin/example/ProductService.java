@@ -14,6 +14,11 @@ public class ProductService {
     private final ProductRepository repository;
     private final ProductMapper mapper;
 
+    protected ProductService() {
+        this.repository = null;
+        this.mapper = null;
+    }
+
     @Inject
     public ProductService(ProductRepository repository, ProductMapper mapper) {
         this.repository = repository;
