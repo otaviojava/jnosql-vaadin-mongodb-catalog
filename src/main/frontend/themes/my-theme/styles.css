@@ -1,20 +1,70 @@
-/*
-   CSS styling examples for the Vaadin app.
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap');
 
-   This is the style entrypoint for the theme and together with css in ./components/ included
-   automatically into the theme.
-
-   Visit https://vaadin.com/docs-beta/latest/theming/application-theme/ for more information.
-*/
-
-/* Example: CSS class name to center align the content . */
-.centered-content {
-  margin: 0 auto;
-  max-width: 250px;
+html {
+  --lumo-font-family: 'Montserrat', sans-serif;
+  --lumo-primary-color: #019DDC;
+  --lumo-primary-text-color: #1D5183;
+  --lumo-body-text-color: #1D5183;
+  --lumo-header-text-color: #1D5183;
+  background: #F8F7F7;
 }
 
-/* Example: the style is applied only to the textfields which have the `bordered` class name. */
-vaadin-text-field.bordered::part(input-field) {
-  box-shadow: inset 0 0 0 1px var(--lumo-contrast-30pct);
-  background-color: var(--lumo-base-color);
+.catalog-view {
+  box-sizing: border-box;
+  padding: clamp(1rem, 3vw, 2.5rem);
+  gap: 1.5rem;
+  background: #F8F7F7;
+}
+
+.catalog-view h1 {
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.catalog-filters {
+  width: 100%;
+  gap: 1rem;
+}
+
+.catalog-content {
+  min-height: 28rem;
+  gap: 1.5rem;
+  align-items: stretch;
+}
+
+.catalog-grid, .catalog-editor {
+  background: white;
+  border: 1px solid #e1e9ee;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(29, 81, 131, 0.06);
+}
+
+.catalog-grid {
+  min-width: 0;
+}
+
+.catalog-editor {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  padding: 1.5rem;
+}
+
+.catalog-editor h2 {
+  margin: 0 0 0.5rem;
+}
+
+@media (max-width: 850px) {
+  .catalog-content {
+    flex-direction: column;
+    height: auto !important;
+  }
+
+  .catalog-grid {
+    min-height: 24rem;
+  }
+
+  .catalog-editor {
+    width: 100% !important;
+  }
 }
