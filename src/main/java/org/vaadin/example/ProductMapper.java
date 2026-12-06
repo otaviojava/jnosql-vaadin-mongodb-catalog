@@ -12,6 +12,7 @@ public interface ProductMapper {
     @Mapping(target = "sku", source = "id")
     ProductDto toDto(Product product);
 
-    @Mapping(target = "id", source = "sku")
-    Product toEntity(ProductDto dto);
+    default Product toEntity(ProductDto dto) {
+        return new Product(dto.getSku(), dto.getName(), dto.getCategory(), dto.getPrice());
+    }
 }
