@@ -18,6 +18,7 @@
 
         <!-- Dependencies -->
         <vaadin.version>25.3.7</vaadin.version>
+        <jnosql.version>1.2.0</jnosql.version>
     </properties>
 
     <repositories>
@@ -70,6 +71,17 @@
     </dependencyManagement>
 
     <dependencies>
+        <dependency>
+            <groupId>org.eclipse.yasson</groupId>
+            <artifactId>yasson</artifactId>
+            <version>3.0.7</version>
+            <scope>compile</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.eclipse.jnosql.databases</groupId>
+            <artifactId>jnosql-mongodb</artifactId>
+            <version>${jnosql.version}</version>
+        </dependency>
         <dependency>
             <groupId>jakarta.platform</groupId>
             <artifactId>jakarta.jakartaee-web-api</artifactId>
