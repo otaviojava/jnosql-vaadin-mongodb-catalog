@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -11,47 +12,46 @@ import java.util.Optional;
 public class ProductService {
 
     private final ProductRepository repository;
+    private final ProductMapper mapper;
 
     @Inject
-    public ProductService(ProductRepository repository) {
+    public ProductService(ProductRepository repository, ProductMapper mapper) {
         this.repository = repository;
+        this.mapper = mapper;
     }
 
     public ProductDto create(ProductDto dto) {
-        return toDto(repository.save(toEntity(dto)));
+        Objects.requireNonNull(dto, "Product is required");
+        return mapper.toDto(repository.save(mapper.toEntity(dto)));
     }
 
     public ProductDto update(ProductDto dto) {
-        return toDto(repository.save(toEntity(dto)));
+        Objects.requireNonNull(dto, "Product is required");
+        String sku = Product.normalizeSku(dto.getSku());
+        Product product = repository.findById(sku)
+                .orElseThrow(() -> new NoSuchElementException("Product not found: " + sku));
+
+        product.updateDetails(dto.getName(), dto.getCategory(), dto.getPrice());
+        return mapper.toDto(repository.save(product));
     }
 
     public Optional<ProductDto> findBySku(String sku) {
-        return repository.findById(sku.strip()).map(ProductService::toDto);
+        return repository.findById(Product.normalizeSku(sku)).map(mapper::toDto);
     }
 
     public List<ProductDto> listProducts() {
         try (var products = repository.findAll()) {
-            return products.map(ProductService::toDto).toList();
+            return products.map(mapper::toDto).toList();
         }
     }
 
     public List<ProductDto> listByCategory(Category category) {
         return repository.findByCategory(category).stream()
-                .map(ProductService::toDto)
+                .map(mapper::toDto)
                 .toList();
     }
 
     public void delete(String sku) {
-        repository.deleteById(sku.strip());
-    }
-
-    private static Product toEntity(ProductDto dto) {
-        Objects.requireNonNull(dto, "Product is required");
-        return new Product(dto.getSku(), dto.getName(), dto.getCategory(), dto.getPrice());
-    }
-
-    private static ProductDto toDto(Product product) {
-        return new ProductDto(
-                product.getId(), product.getName(), product.getCategory(), product.getPrice());
+        repository.deleteById(Product.normalizeSku(sku));
     }
 }
