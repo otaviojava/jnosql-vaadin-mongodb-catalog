@@ -7,15 +7,12 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H1;
-import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.textfield.BigDecimalField;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.PostConstruct;
@@ -34,17 +31,9 @@ public class MainView extends VerticalLayout {
     private final Grid<ProductDto> grid = new Grid<>(ProductDto.class, false);
     private final TextField search = new TextField("Find by SKU");
     private final ComboBox<Category> categoryFilter = new ComboBox<>("Category");
-    private final VerticalLayout editor = new VerticalLayout();
-    private final H2 editorTitle = new H2();
-    private final TextField sku = new TextField("SKU");
-    private final TextField name = new TextField("Name");
-    private final ComboBox<Category> category = new ComboBox<>("Category");
-    private final BigDecimalField price = new BigDecimalField("Price");
-    private final Binder<ProductDto> binder = new Binder<>(ProductDto.class);
-    private final Button delete = new Button("Delete");
+    private final ProductEditor editor = new ProductEditor(this::save, this::closeEditor, this::confirmDelete);
     private final Span emptyState = new Span();
     private ProductDto editing;
-    private boolean creating;
 
     @PostConstruct
     public void init() {
@@ -52,6 +41,24 @@ public class MainView extends VerticalLayout {
         addClassName("catalog-view");
         setSizeFull();
 
+        configureGrid();
+        emptyState.setId("catalog-empty-state");
+        emptyState.addClassName("catalog-empty-state");
+        VerticalLayout results = new VerticalLayout(grid, emptyState);
+        results.addClassName("catalog-results");
+        results.setSizeFull();
+        results.setPadding(false);
+        results.expand(grid);
+        HorizontalLayout content = new HorizontalLayout(results, editor);
+        content.addClassName("catalog-content");
+        content.setSizeFull();
+        content.setFlexGrow(1, results);
+        add(new H1("Product catalog"), buildToolbar(), content);
+        expand(content);
+        refresh();
+    }
+
+    private HorizontalLayout buildToolbar() {
         search.setId("catalog-search");
         search.setClearButtonVisible(true);
         search.setValueChangeMode(ValueChangeMode.EAGER);
@@ -63,7 +70,8 @@ public class MainView extends VerticalLayout {
         categoryFilter.addValueChangeListener(event -> applyFilters());
         Button add = new Button("Add product", event -> {
             grid.deselectAll();
-            edit(new ProductDto(), true);
+            editing = null;
+            editor.openCreate();
         });
         add.setId("catalog-add");
         add.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
@@ -71,6 +79,10 @@ public class MainView extends VerticalLayout {
         filters.addClassName("catalog-filters");
         filters.setAlignItems(Alignment.BASELINE);
         filters.getStyle().set("flex-wrap", "wrap");
+        return filters;
+    }
+
+    private void configureGrid() {
 
         grid.setId("catalog-grid");
         grid.addClassName("catalog-grid");
@@ -81,7 +93,7 @@ public class MainView extends VerticalLayout {
                 String.format(java.util.Locale.GERMANY, "%.2f €", product.getPrice()))
                 .setHeader("Price");
         grid.addComponentColumn(product -> {
-            Button editButton = new Button("Edit", event -> edit(product, false));
+            Button editButton = new Button("Edit", event -> edit(product));
             editButton.addClassName("catalog-row-edit");
             editButton.getElement().setAttribute("aria-label", "Edit " + product.getSku());
             Button deleteButton = new Button("Delete", event -> confirmDelete(product));
@@ -95,108 +107,32 @@ public class MainView extends VerticalLayout {
         grid.setSizeFull();
         grid.asSingleSelect().addValueChangeListener(event -> {
             if (event.getValue() != null) {
-                edit(event.getValue(), false);
+                edit(event.getValue());
             }
         });
 
-        configureEditor();
-        emptyState.setId("catalog-empty-state");
-        emptyState.addClassName("catalog-empty-state");
-        VerticalLayout results = new VerticalLayout(grid, emptyState);
-        results.addClassName("catalog-results");
-        results.setSizeFull();
-        results.setPadding(false);
-        results.expand(grid);
-        HorizontalLayout content = new HorizontalLayout(results, editor);
-        content.addClassName("catalog-content");
-        content.setSizeFull();
-        content.setFlexGrow(1, results);
-        add(new H1("Product catalog"), filters, content);
-        expand(content);
-        refresh();
     }
 
-    private void configureEditor() {
-        editor.setId("catalog-editor");
-        editor.addClassName("catalog-editor");
-        editor.setWidth("320px");
-        editor.setVisible(false);
-        sku.setId("catalog-sku");
-        name.setId("catalog-name");
-        category.setId("catalog-category");
-        category.setItems(Category.values());
-        price.setId("catalog-price");
-        sku.setWidthFull();
-        name.setWidthFull();
-        category.setWidthFull();
-        price.setWidthFull();
-
-        binder.forField(sku).asRequired("SKU is required")
-                .withValidator(value -> !value.isBlank(), "SKU is required")
-                .bind(ProductDto::getSku, ProductDto::setSku);
-        binder.forField(name).asRequired("Name is required")
-                .withValidator(value -> !value.isBlank(), "Name is required")
-                .bind(ProductDto::getName, ProductDto::setName);
-        binder.forField(category).asRequired("Category is required")
-                .bind(ProductDto::getCategory, ProductDto::setCategory);
-        binder.forField(price).asRequired("Price is required")
-                .withValidator(value -> value != null && value.signum() >= 0
-                        && value.stripTrailingZeros().scale() <= 2,
-                        "Price must be non-negative and have at most two decimal places")
-                .bind(ProductDto::getPrice, ProductDto::setPrice);
-
-        Button save = new Button("Save", event -> save());
-        save.setId("catalog-save");
-        save.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        Button cancel = new Button("Cancel", event -> closeEditor());
-        cancel.setId("catalog-cancel");
-        delete.setId("catalog-delete");
-        delete.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        delete.addClickListener(event -> {
-            if (editing != null && !creating) {
-                confirmDelete(editing);
-            }
-        });
-        HorizontalLayout actions = new HorizontalLayout(save, cancel, delete);
-        actions.addClassName("catalog-editor-actions");
-        actions.getStyle().set("flex-wrap", "wrap");
-        editor.add(editorTitle, sku, name, category, price, actions);
-    }
-
-    private void edit(ProductDto product, boolean isNew) {
+    private void edit(ProductDto product) {
         editing = product;
-        creating = isNew;
-        editorTitle.setText(isNew ? "Add product" : "Edit product");
-        sku.setReadOnly(!isNew);
-        delete.setVisible(!isNew);
-        binder.readBean(product);
-        editor.setVisible(true);
+        editor.openEdit(product);
     }
 
     private void closeEditor() {
         editing = null;
-        editor.setVisible(false);
+        editor.close();
         grid.deselectAll();
     }
 
-    private void save() {
-        if (editing == null) {
-            return;
-        }
-        ProductDto candidate = new ProductDto();
-        if (!binder.writeBeanIfValid(candidate)) {
-            return;
-        }
+    private void save(boolean creating, ProductDto candidate) {
         try {
             if (creating) {
                 if (productService.findBySku(candidate.getSku()).isPresent()) {
-                    sku.setInvalid(true);
-                    sku.setErrorMessage("A product with this SKU already exists");
+                    editor.showSkuError("A product with this SKU already exists");
                     return;
                 }
                 productService.create(candidate);
             } else {
-                candidate.setSku(editing.getSku());
                 productService.update(candidate);
             }
             closeEditor();
@@ -228,7 +164,7 @@ public class MainView extends VerticalLayout {
                     return;
                 }
                 productService.delete(productSku);
-                if (editing != null && !creating && productSku.equals(editing.getSku())) {
+                if (editing != null && productSku.equals(editing.getSku())) {
                     closeEditor();
                 }
                 refresh();
