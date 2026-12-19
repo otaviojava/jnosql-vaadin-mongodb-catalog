@@ -27,7 +27,7 @@ public class ProductService {
 
     public ProductDto create(ProductDto dto) {
         Objects.requireNonNull(dto, "Product is required");
-        return mapper.toDto(repository.save(mapper.toEntity(dto)));
+        return mapper.toDto(repository.insert(mapper.toEntity(dto)));
     }
 
     public ProductDto update(ProductDto dto) {
@@ -37,7 +37,7 @@ public class ProductService {
                 .orElseThrow(() -> new NoSuchElementException("Product not found: " + sku));
 
         product.updateDetails(dto.getName(), dto.getCategory(), dto.getPrice());
-        return mapper.toDto(repository.save(product));
+        return mapper.toDto(repository.update(product));
     }
 
     public Optional<ProductDto> findBySku(String sku) {
